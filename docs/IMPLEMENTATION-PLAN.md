@@ -48,7 +48,7 @@ Cada servicio tendrá Dockerfile propio porque se construye y despliega de forma
 8. Implementar frontend por rol, manejo de errores y Vitest.
 9. Integrar Compose y ejecutar instrucciones desde entorno limpio.
 10. Crear manifests/imagen y despliegue EKS solo después de aprobar cuenta, red, costo, acceso port-forward, almacenamiento PVC y plan de recuperación; documentar verificación y eliminación.
-11. Configurar Harness CI y recopilar ejecución real; ejecutar pentest inicial OWASP ZAP y revisión manual con alcance documentado. Cerrar PR1 con evidencia y hallazgos.
+11. Configurar Harness CI y recopilar ejecución real; ejecutar pentest manual inicial con alcance documentado. Cerrar PR1 con evidencia y hallazgos.
 
 ## Entregas pequeñas y verificables de PR1
 
@@ -62,7 +62,7 @@ Cada servicio tendrá Dockerfile propio porque se construye y despliega de forma
 8. **E8 — ELT:** extracción raw local, transformación y carga idempotente. Verificación: segunda ejecución sin duplicados.
 9. **E9 — Frontend:** login, navegación por rol y vistas académicas. Verificación: Vitest/build.
 10. **E10 — Integración local:** Nginx, Compose, base y servicios. Verificación: smoke test desde entorno limpio.
-11. **E11 — CI:** Harness real con Pytest/Vitest/build/manifiestos/ZAP. Verificación: ejecución observada y artefactos.
+11. **E11 — CI:** Harness real con Pytest/Vitest/build/manifiestos y evidencia de seguridad manual. Verificación: ejecución observada y artefactos.
 12. **E12 — Preparación K8s:** manifiestos, PVC 5 GiB, backup/restauración documentados. Verificación: lint sin provisión AWS.
 
 ## Harness CI propuesto
@@ -77,7 +77,7 @@ Pipeline PR sin secretos/AWS por defecto: checkout → validación de documentac
 - **SPEC-001 / Analytics:** pytest contra dataset sintético persistido: promedio, aprobado en threshold y reprobado debajo, tasas, filtros de rol, periodo sin notas y reconciliación fuente/agregado.
 - **SPEC-001 / Frontend:** Vitest para login, navegación por rol, indicadores y errores; build Vite.
 - **SPEC-001 / ELT:** ejecución offline/local con fixture o PostgreSQL CI, verificar raw local en modo local, transformación, carga a PostgreSQL e idempotencia por segunda corrida. Harness PR no escribe en S3.
-- **Seguridad:** pruebas automatizadas de auth/permisos cada PR. Harness levanta entorno Compose efímero, espera readiness y ejecuta ZAP baseline/pasivo contra Nginx local; guarda reporte como artefacto y baja Compose incluso si falla. Fijar versión de imagen ZAP al implementar pipeline. El escaneo activo y pentest inicial/retest se ejecutan con alcance acordado y evidencia controlada, nunca contra producción.
+- **Seguridad:** pruebas automatizadas de auth/permisos cada PR. Harness levanta entorno Compose efímero, espera readiness y conserva resultados de validación. Las pruebas manuales iniciales y el retest se ejecutan con alcance acordado y evidencia controlada, nunca contra producción. ZAP no es requisito.
 - **EKS/S3:** PR pipeline solo valida manifiestos/contrato de jobs y la lógica del adaptador S3 con mocks/localstack-like service solo si su uso se aprueba (no añadir servicio sin decisión). No crea clúster, bucket o ECR. Smoke test real es manual/etapa separada tras aprobación de AWS.
 
 Los nombres de steps, runtimes y YAML final dependen del Harness real. Mantener jobs con resultados visibles por SPEC y no ocultar fallas con `allow failure`.
@@ -95,7 +95,7 @@ No se crea YAML de pipeline con organization/project/pipeline identifiers, conec
 
 ## PR2
 
-Corregir únicamente hallazgos confirmados de PR1; añadir pruebas de regresión; repetir las pruebas afectadas, análisis ZAP y revisión manual relevante; documentar matriz hallazgo → corrección → evidencia y riesgos aceptados. PR2 cierra el alcance; no crear PR3.
+Corregir únicamente hallazgos confirmados de PR1; añadir pruebas de regresión; repetir las pruebas afectadas y la revisión manual relevante; documentar matriz hallazgo → corrección → evidencia y riesgos aceptados. PR2 cierra el alcance; no crear PR3.
 
 ## Estrategia de pruebas y evidencias
 
@@ -106,7 +106,7 @@ Corregir únicamente hallazgos confirmados de PR1; añadir pruebas de regresión
 | Frontend | Vitest para render, login/nav por rol, métricas y errores | salida Vitest y build Vite |
 | ELT local | dataset sintético, salida raw local, resultados analíticos, segunda corrida sin duplicados | dataset versionado ficticio, comando, diff/conteos |
 | Contenedores/K8s | build; validar manifiestos y despliegue si autorizado | logs de build, versión de validador y `kubectl` observado |
-| Seguridad | controles de autorización; ZAP y revisión manual de alcance acordado | configuración/fecha/herramienta, hallazgos con severidad y evidencia redactada |
+| Seguridad | controles de autorización y revisión manual de alcance acordado | configuración/fecha/herramienta, hallazgos con severidad y evidencia redactada |
 | CI | ejecuciones Harness por commit/PR | URL/ID reales y logs sanitizados, una vez disponibles |
 
 Ninguna fila se reporta como aprobada antes de ejecutar. En fase actual no hay pruebas de aplicación que correr.

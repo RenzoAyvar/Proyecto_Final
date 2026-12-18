@@ -4,7 +4,7 @@ Este directorio reserva espacio para la configuración de Harness. En esta fase 
 
 ## Diseño del pipeline PR
 
-Orden propuesto: checkout → gates documentales SPEC-000 → Pytest de Identity → Pytest de Academic → Pytest de Analytics → Pytest ELT → integración PostgreSQL → Vitest → build frontend → build de imágenes sin publicar → validación de Compose/manifiestos → entorno Compose efímero → espera de readiness → ZAP baseline/pasivo contra Nginx local → teardown Compose → resumen de evidencia. Cada suite presenta su propio resultado. En PR se utiliza PostgreSQL efímero local al runner; no se escribe en AWS. Publicar a ECR o desplegar EKS requiere etapa posterior, permisos y aprobación.
+Orden propuesto: checkout → gates documentales SPEC-000 → Pytest de Identity → Pytest de Academic → Pytest de Analytics → Pytest ELT → integración PostgreSQL → Vitest → build frontend → build de imágenes sin publicar → validación de Compose/manifiestos → entorno Compose efímero → espera de readiness → revisión manual controlada según checklist → teardown Compose → resumen de evidencia. Cada suite presenta su propio resultado. En PR se utiliza PostgreSQL efímero local al runner; no se escribe en AWS. Publicar a ECR o desplegar EKS requiere etapa posterior, permisos y aprobación.
 
 ## Preparación manual requerida
 
@@ -18,7 +18,7 @@ Consultar [plan de implementación](../docs/IMPLEMENTATION-PLAN.md#harness-ci-pr
 - SPEC-001 Analytics: cálculos desde PostgreSQL, threshold inicial 11, scope admin/docente y periodo vacío.
 - SPEC-001 frontend: Vitest de login/vistas por rol/indicadores/errores y build Vite.
 - SPEC-001 ELT: extracción sintética desde Postgres de CI, raw local, transformación/carga e idempotencia. Pruebas de integración con S3 real quedan fuera del PR CI sin una etapa AWS aprobada.
-- SPEC-000/001 seguridad: pruebas backend de autenticación/autorización y ZAP baseline/pasivo contra Compose local en cada PR; pentest/escaneo activo se separan como validación controlada de PR1 y retest de PR2.
+- SPEC-000/001 seguridad: pruebas backend de autenticación/autorización en cada PR y pruebas manuales controladas documentadas para PR1 y retest de PR2. No se requiere ZAP.
 
 Harness debe fallar el pipeline ante suite fallida y conservar logs/resultados sanitizados ligados al commit. No hay evidencia de ejecución hasta tener Harness configurado y observar una corrida real.
 

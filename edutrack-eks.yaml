@@ -1,0 +1,26 @@
+﻿apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: edutrack-eks
+  region: us-east-1
+  version: "1.37"
+
+vpc:
+  nat:
+    gateway: Disable
+  clusterEndpoints:
+    publicAccess: true
+    privateAccess: true
+  publicAccessCIDRs:
+    - 38.250.159.103/32
+managedNodeGroups:
+  - name: edutrack-workers
+    instanceType: t3.large
+    desiredCapacity: 1
+    minSize: 1
+    maxSize: 1
+    volumeSize: 20
+    privateNetworking: false
+
+

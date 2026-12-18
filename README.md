@@ -2,7 +2,9 @@
 
 ## Propósito
 
-Entorno local del MVP de EduTrack. Identity implementa autenticación y administración de cuentas; no se inicia aquí el trabajo de CRUD académico, Analytics ni infraestructura AWS.
+Entorno local del MVP de EduTrack. Identity administra autenticación y cuentas,
+Academic expone la gestión académica protegida y Analytics calcula indicadores
+persistidos. El proyecto mantiene datos ficticios y no crea infraestructura AWS.
 
 ## Requisitos locales
 
@@ -84,6 +86,11 @@ Para las pruebas de migración e integridad PostgreSQL, sigue el procedimiento d
 [pruebas PostgreSQL aisladas](./docs/POSTGRES-TESTING.md). No apuntes
 `TEST_DATABASE_ADMIN_URL` al PostgreSQL de desarrollo: las pruebas crean y eliminan
 bases temporales y deben ejecutarse contra una instancia aislada.
+
+El estado y las limitaciones de cierre de PR1 están en el
+[informe de validación](./docs/PR1-VALIDATION.md), con la
+[evidencia de pentesting manual](./docs/security/pr1/manual-results.md) y la
+[revisión estática Kubernetes](./docs/security/pr1/kubernetes-validation.md).
 
 ## Frontend local sin Docker
 

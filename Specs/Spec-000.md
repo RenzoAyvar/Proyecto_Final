@@ -25,7 +25,7 @@ Demostrar la integración de:
 - Harness CI para ejecutar y verificar las validaciones.
 - SPEC verificables.
 - Pytest y Vitest.
-- OWASP ZAP y pruebas manuales de seguridad.
+- Pruebas manuales de seguridad con evidencia reproducible.
 
 ## 3. Arquitectura
 

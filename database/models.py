@@ -293,3 +293,14 @@ class Grade(Base):
     evaluation: Mapped[Evaluation] = relationship(back_populates="grades", viewonly=True)
     creator: Mapped[User] = relationship(foreign_keys=[created_by])
     updater: Mapped[User] = relationship(foreign_keys=[updated_by])
+
+
+class AcademicMetric(Base):
+    __tablename__ = "academic_metrics"
+    __table_args__ = {"schema": "analytics"}
+
+    course_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    average_score: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )

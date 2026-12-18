@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: edutrack
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: edutrack-config
+  namespace: edutrack
+data:
+  POSTGRES_DB: edutrack
+  POSTGRES_USER: edutrack
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: edutrack-secrets
+  namespace: edutrack
+type: Opaque
+stringData:
+  POSTGRES_PASSWORD: "replace-before-deployment"
+  JWT_SECRET: "replace-before-deployment-with-at-least-32-bytes"

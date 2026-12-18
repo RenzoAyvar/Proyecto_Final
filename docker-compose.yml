@@ -53,7 +53,8 @@ services:
 
   analytics:
     build:
-      context: ./services/analytics
+      context: .
+      dockerfile: services/analytics/Dockerfile
     environment:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment or .env file}
       DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
@@ -89,7 +90,7 @@ services:
       frontend:
         condition: service_healthy
     ports:
-      - "8080:80"
+      - "${GATEWAY_PORT:-8080}:80"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/healthz >/dev/null"]
       interval: 5s

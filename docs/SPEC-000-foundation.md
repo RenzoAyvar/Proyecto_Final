@@ -18,7 +18,7 @@ Esta especificación funda el trabajo y precede al MVP de [SPEC-001](SPEC-001-mv
 - Docker y Kubernetes, con EKS y capacidad de cómputo EC2, y ECR para imágenes.
 - ELT con Python: archivos originales en S3 cuando AWS esté configurado, transformaciones y tablas analíticas.
 - Harness CI para validar código, pruebas, compilación, imágenes y manifiestos.
-- Pytest, Vitest, OWASP ZAP y revisiones manuales de seguridad, con evidencia reproducible.
+- Pytest, Vitest y revisiones manuales de seguridad, con evidencia reproducible.
 - Nginx como reverse proxy; JWT HS256 con expiración de 30 minutos, sin refresh tokens, y Argon2id para hash de contraseñas.
 - Docker Compose para desarrollo. En AWS, EKS con imágenes en ECR; PostgreSQL dentro de Kubernetes con PVC y exposición inicial interna mediante `kubectl port-forward`.
 

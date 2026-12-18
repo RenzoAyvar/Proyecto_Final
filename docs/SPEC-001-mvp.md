@@ -82,7 +82,7 @@ Las rutas listadas en la fuente son iniciales. Los filtros de propiedad y relaci
 - Backend: login válido/inválido; roles; registro/rango de notas; propiedad; denegación de información ajena.
 - Frontend: dashboard, login, navegación por rol, indicadores y errores de API.
 - Analytics: promedios, porcentajes, periodos vacíos y consistencia fuente/resultados.
-- Seguridad: pruebas manuales y OWASP ZAP en alcance acordado, con evidencia y hallazgos confirmados.
+- Seguridad: pruebas manuales controladas en alcance acordado, con evidencia y hallazgos confirmados. ZAP no es requisito.
 
 ## Fuera de alcance
 

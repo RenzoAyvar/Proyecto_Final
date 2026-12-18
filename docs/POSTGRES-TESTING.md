@@ -78,6 +78,18 @@ checks the migration state, downgrades to `base`, and upgrades to `head` again.
 checks record counts. Other tests exercise database constraints and deferred
 integrity triggers. A skipped test is not a pass.
 
+To run the complete validation suite, including Identity, Academic, Analytics,
+ELT, and local gateway checks, use:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -v -rs
+```
+
+The full suite also uses `TEST_DATABASE_ADMIN_URL` only for isolated temporary
+databases. The local gateway health checks target the Compose gateway at
+`http://localhost:8080`; do not point the PostgreSQL admin URL at the development
+database.
+
 The tests do not run the development Compose stack and do not touch
 `postgres_data`. When finished, stop only the specifically named test container
 to release its temporary storage and clear the session-only connection value:
