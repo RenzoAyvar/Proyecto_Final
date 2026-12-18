@@ -9,7 +9,7 @@ Entorno local de fundación para EduTrack. Esta fase prepara contenedores y salu
 - Docker Desktop o Docker Engine.
 - Docker Compose v2.
 - Python 3.12+ para ejecutar las pruebas de integración opcionales.
-- Node.js 18+ solo para ejecutar el frontend fuera de Docker.
+- Node.js 24 LTS para ejecutar el frontend fuera de Docker (rango admitido: `>=24 <25`; Vitest 4 requiere Node.js 22.12 o superior).
 
 ## Inicio
 
@@ -57,7 +57,7 @@ Las pruebas requieren que el gateway esté disponible en `http://localhost:8080`
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 npm run build
 npm test
