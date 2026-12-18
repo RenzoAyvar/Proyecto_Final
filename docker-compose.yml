@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-edutrack}
+      POSTGRES_USER: ${POSTGRES_USER:-edutrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-for-local-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-edutrack} -d ${POSTGRES_DB:-edutrack}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  identity:
+    build:
+      context: ./services/identity
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  academic:
+    build:
+      context: ./services/academic
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  analytics:
+    build:
+      context: ./services/analytics
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  gateway:
+    build:
+      context: ./gateway
+    depends_on:
+      identity:
+        condition: service_healthy
+      academic:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost/healthz >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./frontend
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost/ >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:
+
