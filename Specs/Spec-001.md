@@ -1,6 +1,6 @@
 # SPEC-001 — MVP funcional de EduTrack
 
-**Estado:** Propuesto  
+**Estado:** Cerrado para planificación PR1
 **Depende de:** SPEC-000
 
 ## 1. Objetivo
@@ -10,21 +10,22 @@ Construir una primera versión funcional de EduTrack que permita gestionar infor
 ## 2. Roles
 
 ### Administrador
-- Gestiona usuarios.
-- Gestiona estudiantes.
-- Gestiona cursos.
-- Gestiona periodos académicos.
+- Crea, consulta y actualiza usuarios, estudiantes, cursos, periodos y evaluaciones.
+- Desactiva registros.
+- No elimina físicamente registros con relaciones académicas o calificaciones asociadas.
+- Configura nombre y peso de evaluaciones.
+- Configura la nota aprobatoria global; valor inicial 11.
+- Registra y corrige calificaciones.
 - Consulta todos los indicadores.
 
 ### Docente
-- Consulta los cursos asignados.
-- Registra calificaciones de sus cursos.
-- Consulta estadísticas de sus cursos.
+- Consulta cursos asignados.
+- Registra y corrige calificaciones de estudiantes matriculados en sus cursos asignados.
+- Consulta calificaciones de esos estudiantes, sin historial completo de otros cursos.
+- Consulta estadísticas de sus cursos asignados.
 
 ### Estudiante
-- Consulta sus propias calificaciones.
-- Consulta su promedio.
-- Consulta su historial académico.
+- Consulta exclusivamente sus propias calificaciones, promedio calculable e historial propio.
 
 ## 3. Funcionalidades
 
@@ -32,21 +33,23 @@ Construir una primera versión funcional de EduTrack que permita gestionar infor
 - Inicio de sesión.
 - Contraseñas almacenadas con hash Argon2id.
 - Autorización basada en roles.
-- JWT Bearer con expiración de 30 minutos; no implementar refresh tokens en el MVP.
+- JWT HS256 con expiración de 30 minutos; no implementar refresh tokens.
+- Secretos mediante variables de entorno o mecanismos seguros de configuración.
 - Cierre de sesión.
 - Endpoints protegidos en backend.
-- Documentar que logout descarta el token en el cliente; un token sustraído sigue válido hasta expirar salvo que se apruebe revocación con estado.
+- Logout elimina el token del cliente. Documentar que un token sustraído sigue válido hasta expirar; no hay revocación inmediata.
 
 ### Gestión académica
-- Crear y consultar estudiantes.
-- Crear y consultar cursos.
-- Crear y consultar periodos académicos.
-- Registrar y actualizar calificaciones.
-- Consultar historial académico.
+- Crear, consultar y actualizar usuarios, estudiantes, cursos, periodos y evaluaciones.
+- Desactivar registros sin borrado físico si tienen relaciones académicas o calificaciones.
+- Registrar y corregir calificaciones.
+- Consultar historial académico dentro del alcance del rol.
 - Validar que las calificaciones estén dentro del rango de 0 a 20.
+- Almacenar notas con dos posiciones decimales y redondeo half up.
+- Conservar `created_by` y `updated_by` y sus fechas en cada calificación.
 - El docente solo puede registrar o modificar notas de cursos que tiene asignados.
 - El estudiante solo consulta sus propias calificaciones e historial.
-- Evitar duplicados para la misma matrícula, curso y evaluación; el modelo identifica evaluaciones explícitamente y no permite intentos múltiples implícitos.
+- Evitar duplicados por matrícula y evaluación.
 
 ### Analítica
 El dashboard deberá mostrar:
@@ -58,9 +61,11 @@ El dashboard deberá mostrar:
 - Rendimiento por curso.
 - Distribución de calificaciones.
 
-Para el MVP, se considerará aprobada una calificación igual o superior a 11. Este umbral será configurable.
-
-El valor inicial es 11/20. Definir quién puede cambiar el umbral y si se configura globalmente o por periodo antes de implementar esa operación. Los indicadores se calcularán con datos persistidos en la base de demostración.
+La nota aprobatoria global es configurable por el administrador; valor inicial 11/20.
+El promedio ponderado es la suma de nota por peso entre 100.
+Los pesos deben sumar exactamente 100 % por curso y periodo antes del promedio definitivo.
+No calcular el promedio definitivo si faltan evaluaciones obligatorias o los pesos no suman 100 %.
+Aplicar redondeo half up a dos decimales de forma idéntica en backend y pruebas.
 
 ## 4. Datos de demostración
 
@@ -167,7 +172,7 @@ Analytics:
 ## 9. Criterios de aceptación
 
 - [ ] El usuario puede iniciar sesión.
-- [ ] JWT Bearer vence a los 30 minutos; no hay refresh tokens; contraseñas usan Argon2id.
+- [ ] JWT HS256 vence a los 30 minutos; no hay refresh tokens; contraseñas usan Argon2id.
 - [ ] Los tres roles tienen permisos diferenciados.
 - [ ] El administrador puede gestionar datos académicos.
 - [ ] El docente puede registrar calificaciones autorizadas.
@@ -179,6 +184,16 @@ Analytics:
 - [ ] El frontend tiene pruebas automatizadas.
 - [ ] El pipeline ELT funciona localmente.
 - [ ] Existe documentación para ejecutar el sistema.
+- [ ] Administrador puede crear, consultar, actualizar y desactivar usuarios, estudiantes, cursos, periodos y evaluaciones.
+- [ ] No se elimina físicamente ningún registro con relaciones académicas o calificaciones asociadas.
+- [ ] Evaluaciones pertenecen a curso y periodo y tienen nombre y peso.
+- [ ] Los pesos suman exactamente 100 % antes de calcular el promedio definitivo.
+- [ ] Faltantes obligatorios o pesos inválidos impiden el cálculo definitivo.
+- [ ] Las notas usan 0–20 y dos decimales; el redondeo es half up igual en backend y pruebas.
+- [ ] Cada calificación conserva creador y último modificador.
+- [ ] El docente solo escribe y consulta dentro de cursos asignados y matrículas válidas.
+- [ ] El estudiante solo consulta sus datos propios.
+- [ ] El umbral inicial es 11 y solo el administrador puede configurarlo globalmente.
 
 ## 10. Fuera de alcance
 

@@ -19,7 +19,7 @@ Esta especificación funda el trabajo y precede al MVP de [SPEC-001](SPEC-001-mv
 - ELT con Python: archivos originales en S3 cuando AWS esté configurado, transformaciones y tablas analíticas.
 - Harness CI para validar código, pruebas, compilación, imágenes y manifiestos.
 - Pytest, Vitest, OWASP ZAP y revisiones manuales de seguridad, con evidencia reproducible.
-- Nginx como reverse proxy; JWT Bearer con expiración de 30 minutos, sin refresh tokens en el MVP, y Argon2id para hash de contraseñas.
+- Nginx como reverse proxy; JWT HS256 con expiración de 30 minutos, sin refresh tokens, y Argon2id para hash de contraseñas.
 - Docker Compose para desarrollo. En AWS, EKS con imágenes en ECR; PostgreSQL dentro de Kubernetes con PVC y exposición inicial interna mediante `kubectl port-forward`.
 
 ## Principios y restricciones
@@ -40,12 +40,16 @@ Esta especificación funda el trabajo y precede al MVP de [SPEC-001](SPEC-001-mv
 - Configuración de Harness y AWS pendiente de cuenta, identificadores, región, permisos y aprobaciones está enumerada sin inventarlos.
 - Costos, riesgos, decisiones abiertas y proceso de limpieza se documentan antes del despliegue.
 
-## Decisiones por confirmar
+## Decisiones cerradas
 
-- Umbral configurable: valor inicial 11/20 confirmado; quién puede cambiarlo y si aplica globalmente o por periodo requiere decisión antes de exponer esa operación.
-- Región, tamaño de nodo/volúmenes, duración, retención/backups y presupuesto máximo AWS: por definir; no hay total monetario defendible sin ellos.
-- Precisión decimal, modelo explícito de evaluaciones, paginación y convención de errores quedan detallados como propuesta en [API-CONTRACTS](API-CONTRACTS.md) y [DATA-MODEL](DATA-MODEL.md).
-- Procedimiento de preparación Git independiente está en [IMPLEMENTATION-PLAN](IMPLEMENTATION-PLAN.md); esta carpeta no se inicializa sin autorización.
+- JWT HS256, expiración de 30 minutos, sin refresh tokens, secretos por entorno/configuración segura.
+- Nota aprobatoria global configurable por el administrador; valor inicial 11/20.
+- Escala 0–20 con dos decimales y redondeo half up.
+- Evaluaciones por curso y periodo, peso obligatorio y pesos totales exactos de 100 %.
+- Promedio ponderado; no hay promedio definitivo si faltan evaluaciones obligatorias o pesos inválidos.
+- Administrador puede CRUD administrativo y desactivar; no borrar físicamente registros relacionados.
+- Un nodo de cómputo y PostgreSQL con PVC inicial de 5 GiB; sin alta disponibilidad.
+- Región, tamaño exacto, red, retención y presupuesto AWS aún no se seleccionan y no hay infraestructura creada.
 
 ## Referencia
 

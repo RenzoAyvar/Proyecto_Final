@@ -13,9 +13,9 @@ Gestionar datos académicos ficticios y consultar indicadores de rendimiento. No
 
 | Rol | Capacidades requeridas |
 |---|---|
-| Administrador | Gestionar usuarios, estudiantes, cursos y periodos; consultar todos los indicadores. |
-| Docente | Consultar cursos asignados; registrar calificaciones de esos cursos; ver sus estadísticas. |
-| Estudiante | Consultar únicamente sus calificaciones, promedio e historial. |
+| Administrador | Gestionar y desactivar usuarios, estudiantes, cursos, periodos y evaluaciones; registrar/corregir calificaciones; configurar umbral; consultar indicadores generales. |
+| Docente | Consultar cursos asignados; registrar/corregir calificaciones de sus matrículas; consultar calificaciones y estadísticas de sus cursos. |
+| Estudiante | Consultar exclusivamente sus calificaciones, promedio calculable e historial propio. |
 
 Las rutas listadas en la fuente son iniciales. Los filtros de propiedad y relaciones de usuario deben aplicarse en backend y no confiarse al frontend.
 
@@ -23,22 +23,25 @@ Las rutas listadas en la fuente son iniciales. Los filtros de propiedad y relaci
 
 ### Autenticación
 
-- Inicio y cierre de sesión, consulta de identidad actual, contraseñas almacenadas con hash seguro y autorización por rol.
+- Inicio y cierre de sesión, consulta de identidad actual, contraseñas Argon2id y autorización por rol.
 - Endpoints protegidos en backend.
-- Decisión cerrada: JWT Bearer con expiración de 30 minutos, sin refresh tokens en el MVP; hash Argon2id. Logout elimina el token del cliente; JWT sustraído sigue válido hasta expirar (no hay revocación inmediata).
+- JWT HS256 con expiración de 30 minutos y sin refresh tokens. Secretos exclusivamente por entorno/configuración segura. Logout elimina el token del cliente; el JWT sustraído sigue válido hasta expirar (no hay revocación inmediata).
 
 ### Gestión académica
 
-- Crear y consultar estudiantes, cursos y periodos.
-- Registrar y actualizar calificaciones de 0 a 20 inclusive.
-- Consultar historial académico.
-- El docente solo modifica notas de cursos asignados; estudiante solo consulta datos propios.
+- Administrador crea, consulta, actualiza y desactiva usuarios, estudiantes, cursos, periodos y evaluaciones.
+- Desactivación en lugar de borrado físico si existen relaciones académicas o calificaciones.
+- Administrador registra/corrige calificaciones.
+- Registrar notas de 0 a 20 inclusive con dos decimales.
+- Docente modifica/consulta solo cursos asignados y matrículas; estudiante solo datos propios.
 
 ### Analítica
 
 - Indicadores: cantidad de estudiantes/cursos, promedio general, aprobados/desaprobados, rendimiento por curso y distribución de notas.
-- Nota aprobatoria configurable, inicial 11/20 inclusive. El rol autorizado y alcance global/por periodo para cambiarla requieren decisión antes de exponer esa operación.
-- Especificar denominadores, redondeo, filtros y tratamiento de cursos/periodos sin calificaciones antes de implementar.
+- Nota aprobatoria global configurable por administrador; inicial 11/20.
+- Promedio ponderado por pesos de evaluación; pesos exactos de 100 % por curso y periodo.
+- Sin promedio definitivo si faltan evaluaciones obligatorias o pesos inválidos.
+- Redondeo half up a dos decimales; idéntico en backend y pruebas.
 
 ### Datos de demostración
 
@@ -85,6 +88,15 @@ Las rutas listadas en la fuente son iniciales. Los filtros de propiedad y relaci
 
 Matrícula institucional real, pagos, asistencia, horarios, integración UNAS, aplicación móvil, analítica predictiva/IA, notificaciones externas, múltiples universidades y datos personales reales.
 
-## Decisiones pendientes
+## Criterios académicos adicionales
 
-Resolver la diferencia entre «gestión completa» del administrador y el alcance original de crear/consultar; determinar creación/consulta de evaluaciones necesaria para la regla de duplicados; fijar permisos de escritura admin, consulta docente de historial, revocación de logout, rol/alcance del umbral, precisión/fórmula de promedios y porcentajes. Ver [API-CONTRACTS](API-CONTRACTS.md), [DATA-MODEL](DATA-MODEL.md) y [IMPLEMENTATION-PLAN](IMPLEMENTATION-PLAN.md). La fuente completa permanece en `Specs/Spec-001.md`.
+- [ ] Evaluación pertenece a curso y periodo y tiene nombre/peso.
+- [ ] Pesos suman exactamente 100.00 % antes del promedio definitivo.
+- [ ] Faltan evaluaciones obligatorias o pesos inválidos impiden el promedio.
+- [ ] Nota, resultado y umbral usan dos decimales y redondeo half up.
+- [ ] Cada calificación conserva creador y último modificador.
+- [ ] Desactivación conserva relaciones; borrado físico se rechaza con relaciones/calificaciones.
+- [ ] Docente no accede a estudiantes o historial fuera de cursos asignados.
+- [ ] Estudiante no accede a datos ajenos.
+
+No quedan decisiones académicas pendientes. Las decisiones regionales y de infraestructura AWS permanecen explícitamente fuera de esta fase.

@@ -1,8 +1,9 @@
 # SPEC-000 — Fundación y arquitectura de EduTrack
 
-**Estado:** Propuesto  
+**Estado:** Cerrado para planificación PR1
 **Proyecto:** EduTrack  
-**Versión:** 1.0
+**Versión:** 2.0
+**Fecha de revisión:** 2026-12-17
 
 ## 1. Objetivo
 
@@ -40,27 +41,32 @@ Responsabilidades:
 - Autenticación.
 - Gestión de usuarios.
 - Roles: administrador, docente y estudiante.
-- Autorización de operaciones.
+- Administración administrativa de usuarios y desactivación.
+- Emisión y validación de identidad para los demás servicios.
 
 ### Microservicio 2: Academic Service
 Responsabilidades:
-- Gestión de estudiantes ficticios.
-- Gestión de cursos.
-- Gestión de periodos académicos.
-- Registro de calificaciones.
-- Consulta de historial académico.
+- Gestión administrativa de estudiantes, cursos, periodos, matrículas y evaluaciones.
+- Creación y corrección de calificaciones, incluida autorización por rol.
+- Enfoque académico y aplicación de permisos por asignación/matrícula.
+- Consulta de historial académico dentro del alcance autorizado.
+- No calcula métricas analíticas ni gestiona contraseñas.
 
 ### Microservicio 3: Analytics Service
 Responsabilidades:
 - Indicadores académicos.
-- Promedios.
+- Promedios ponderados de estudiantes y cursos cuando las reglas estén completas.
 - Porcentajes de aprobación.
 - Distribución de calificaciones.
 - Estadísticas por curso y periodo.
+- No registra calificaciones ni modifica datos académicos maestros.
 
 ### Base de datos
 - PostgreSQL.
 - Una instancia para el MVP.
+- Inicialmente, una réplica dentro del clúster y PVC de 5 GiB.
+- No ofrecer alta disponibilidad: un solo nodo es un punto único de falla.
+- Respaldo y restauración manual mediante `pg_dump` y `pg_restore`; documentar prueba recuperable.
 - Separación lógica de esquemas o tablas por dominio.
 - No implementar una base de datos independiente por microservicio en esta primera versión.
 - En el prototipo AWS, desplegar PostgreSQL dentro de Kubernetes con PVC y documentar las limitaciones de disponibilidad, recuperación y retención.
@@ -84,8 +90,11 @@ Responsabilidades:
 - El escenario mínimo propuesto usa un solo nodo de trabajo y documenta su punto único de falla; requiere aceptación antes de desplegar.
 
 ### Autenticación
-- JWT Bearer con expiración de 30 minutos, sin refresh tokens en el MVP.
-- Argon2id para hash de contraseñas.
+- JWT HS256 Bearer con expiración de 30 minutos y sin refresh tokens.
+- Secretos exclusivamente mediante variables de entorno o mecanismo seguro de configuración.
+- Argon2id para contraseñas.
+- Logout mediante eliminación del token del cliente.
+- No revocar JWT antes de expirar: salvo implementación futura con estado, el token sustraído sigue válido hasta 30 minutos.
 
 ## 4. Restricciones
 
@@ -99,6 +108,8 @@ Responsabilidades:
 - No introducir tecnologías adicionales sin justificar su necesidad.
 - No construir funcionalidades fuera del MVP.
 - No crear más de dos Pull Requests.
+- No crear infraestructura AWS en esta fase.
+- No crear Load Balancers ni NAT Gateway sin autorización previa.
 
 ## 5. Calidad y seguridad
 
@@ -146,3 +157,20 @@ La arquitectura debe poder ejecutarse localmente antes de desplegarse en AWS.
 El despliegue EKS deberá ser reproducible y contar con instrucciones de creación, verificación y eliminación de recursos.
 
 Los costos de AWS deberán identificarse antes de crear infraestructura.
+
+## 9. Decisiones cerradas
+
+- Escala académica de 0 a 20 con dos posiciones decimales.
+- Nota aprobatoria global configurable por el administrador, inicial 11.
+- Evaluaciones por curso y periodo, con nombre y peso.
+- Pesos exactos de 100 % por curso y periodo antes del promedio definitivo.
+- Promedio ponderado con redondeo half up a dos decimales.
+- No calcular promedio definitivo ante evaluaciones obligatorias faltantes o pesos incompletos.
+- Auditoría de calificaciones: creador y último modificador.
+- Desactivación en lugar de eliminación física cuando existan relaciones académicas o calificaciones.
+- JWT HS256, 30 minutos, sin refresh tokens.
+- Secretos JWT exclusivamente por configuración segura/variables de entorno.
+- Argon2id y logout por eliminación del token del cliente.
+- PostgreSQL en clúster con PVC inicial de 5 GiB y una réplica; sin alta disponibilidad.
+- Respaldo/restauración manual con `pg_dump`/`pg_restore`.
+- Sin Load Balancer, NAT Gateway ni infraestructura AWS sin autorización previa.

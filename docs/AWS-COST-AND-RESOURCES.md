@@ -8,7 +8,7 @@
 |---|---|---|
 | EKS cluster/control plane | Un clúster, versión Kubernetes con soporte estándar | AWS indica USD 0.10/h por clúster estándar o USD 0.60/h extendido; referencia de 730 horas: USD 73 o USD 438, solo plano de control |
 | Worker EC2 | Un nodo pequeño para todos los pods | Horas de instancia, IPv4 pública si se asigna y volumen EBS raíz; dominio único de falla |
-| PVC EBS | Un volumen cifrado para StatefulSet PostgreSQL | GB-mes, IOPS/throughput si se aprovisionan; ligado a AZ; backup agrega almacenamiento/transferencia |
+| PVC EBS | Un volumen cifrado de 5 GiB para StatefulSet PostgreSQL | GB-mes, IOPS/throughput si se aprovisionan; ligado a AZ; backup agrega almacenamiento/transferencia |
 | ECR | Repositorios para Nginx, 3 servicios y frontend (o entrega combinada aprobada) | GB almacenados/mes, retención de imágenes y transferencia; requiere limpieza |
 | S3 | Un bucket/prefijo raw para ELT | GB almacenados, requests PUT/GET/list, retención/versioning y recuperación/transferencia |
 | IAM | Roles EKS/worker/workloads; rol Harness solo si se aprueba posteriormente | Los roles por sí solos normalmente no tienen tarifa directa; sí carga de seguridad/configuración |
@@ -38,3 +38,12 @@ Usar una réplica PostgreSQL StatefulSet + PVC respaldado por EBS para la demo d
 ## Configuración manual y bloqueos de aprobación
 
 Cuenta y región AWS; cuotas; topología de red y salida de nodos; clase/cantidad de nodos; tamaño/AZ/clase del PVC PostgreSQL, backup/restauración y retención; acceso al endpoint EKS; bucket S3, retención y cifrado; ciclo de vida ECR; confianza de roles IAM y mínimo privilegio; retención de logs; gasto máximo; responsable y proceso de limpieza. Confirmar también aceptación de un solo nodo, porque no ofrece alta disponibilidad. No crear recursos hasta aprobar estimación y procedimiento de limpieza.
+
+## Decisiones cerradas de recursos
+
+- Un nodo de trabajo para el prototipo.
+- PostgreSQL dentro del clúster con un PVC inicial de 5 GiB.
+- Sin alta disponibilidad por diseño de un nodo y una réplica PostgreSQL.
+- Respaldo/restauración manual con `pg_dump`/`pg_restore`.
+- Sin Load Balancer ni NAT Gateway sin autorización previa.
+- Sin infraestructura AWS creada en la fase documental.

@@ -1,6 +1,6 @@
 # Plan de implementación y validación
 
-**Estado:** Propuesta, pendiente de aprobación del diseño. Límite de dos PR según SPEC-000.
+**Estado:** Aprobado para preparación de PR1. Límite de dos PR según SPEC-000.
 
 ## Preparación del repositorio independiente (solo procedimiento)
 
@@ -34,10 +34,10 @@ Cada servicio tendrá Dockerfile propio porque se construye y despliega de forma
 
 ## Secuencia sugerida para PR1
 
-1. Cerrar pendientes: clave y algoritmo JWT, confirmar límite de logout, umbral global/por periodo/rol, precisión/promedios/pesos, alcance explícito de CRUD admin, modelo/gestión de evaluaciones, parámetros PVC/backup y presupuesto/región.
+1. Congelar contratos, modelo y test cases con las decisiones cerradas: HS256/30 min, umbral 11, pesos 100 %, half up y permisos.
 2. Inicializar estructura, README de desarrollo, convenciones y ejemplos `.env.example` sin secretos.
 3. Implementar migraciones y seed ficticio repetible; validar restricciones.
-4. Implementar Identity con JWT Bearer 30 min, Argon2id y pruebas de login/claims/roles/expiración.
+4. Implementar Identity con JWT HS256 30 min, Argon2id y pruebas de login/claims/roles/expiración.
 5. Implementar Academic con propiedad y autorización en backend; pruebas de rango, matrícula, evaluación, duplicados, asignación y datos propios/ajenos.
 6. Implementar Analytics y cálculos deterministas desde datos PostgreSQL, pruebas de casos vacíos/denominadores y scopes admin/docente.
 7. Implementar ELT con interfaz de destino local y S3, idempotencia, trazabilidad y pruebas offline.
@@ -45,6 +45,21 @@ Cada servicio tendrá Dockerfile propio porque se construye y despliega de forma
 9. Integrar Compose y ejecutar instrucciones desde entorno limpio.
 10. Crear manifests/imagen y despliegue EKS solo después de aprobar cuenta, red, costo, acceso port-forward, almacenamiento PVC y plan de recuperación; documentar verificación y eliminación.
 11. Configurar Harness CI y recopilar ejecución real; ejecutar pentest inicial OWASP ZAP y revisión manual con alcance documentado. Cerrar PR1 con evidencia y hallazgos.
+
+## Entregas pequeñas y verificables de PR1
+
+1. **E1 — Esqueleto local:** estructura de frontend/tres servicios y Compose con variables de ejemplo. Verificación: servicios y frontend arrancan.
+2. **E2 — Migraciones y seed:** esquemas, desactivación, auditoría y constraints. Verificación: migración limpia y seed repetible.
+3. **E3 — Identity:** login/me/logout, HS256 30 min, Argon2id y gestión/desactivación. Verificación: Pytest de auth/roles/expiración.
+4. **E4 — Academic maestro:** CRUD/desactivación de estudiantes, cursos, periodos y evaluaciones. Verificación: admin autorizado y borrado protegido.
+5. **E5 — Calificaciones:** nota, auditoría y permisos docente. Verificación: 0/20, unicidad, asignación/matrícula y corrección.
+6. **E6 — Cálculo académico:** half up, pesos 100 %, faltantes y umbral 11. Verificación: casos conocidos.
+7. **E7 — Analytics:** indicadores y visibilidad admin/docente. Verificación: reconciliación y vacíos.
+8. **E8 — ELT:** extracción raw local, transformación y carga idempotente. Verificación: segunda ejecución sin duplicados.
+9. **E9 — Frontend:** login, navegación por rol y vistas académicas. Verificación: Vitest/build.
+10. **E10 — Integración local:** Nginx, Compose, base y servicios. Verificación: smoke test desde entorno limpio.
+11. **E11 — CI:** Harness real con Pytest/Vitest/build/manifiestos/ZAP. Verificación: ejecución observada y artefactos.
+12. **E12 — Preparación K8s:** manifiestos, PVC 5 GiB, backup/restauración documentados. Verificación: lint sin provisión AWS.
 
 ## Harness CI propuesto
 
@@ -99,3 +114,21 @@ Pipeline Python invocable manualmente. Local: extraer de PostgreSQL Compose, gua
 ## Secuencia de gate AWS
 
 Inventario y cálculo de costos → aprobación de topología/presupuesto → credenciales/roles por configuración manual → plan de despliegue y cleanup revisado → creación manual/automatizada autorizada en una tarea posterior. Esta tarea no ejecuta ningún paso de aprovisionamiento.
+
+## Dependencias y comandos locales iniciales
+
+Dependencias previstas: Git solo después de aprobación, Docker Desktop/Engine, Docker Compose, Python 3.12+, Node.js LTS, npm, PostgreSQL cliente (`pg_dump`, `pg_restore`), Pytest, FastAPI/SQLAlchemy/Uvicorn, React/Vite/Vitest y Argon2id compatible.
+
+Comandos que podrán ejecutarse una vez exista el proyecto:
+
+```powershell
+docker compose up --build
+docker compose down
+pytest
+npm test
+npm run build
+docker compose exec postgres pg_dump --format=custom --file=/backup/edutrack.dump edutrack
+docker compose exec postgres pg_restore --clean --if-exists --dbname=edutrack /backup/edutrack.dump
+```
+
+No instalar dependencias ni ejecutar estas herramientas hasta aprobar PR1. No hay infraestructura creada ni se requiere AWS para desarrollo local.

@@ -5,7 +5,7 @@
 ## Convenciones y seguridad
 
 - Autenticación: `Authorization: Bearer <JWT>`, expiración 30 minutos, sin refresh tokens. Passwords solo en login/alta de usuario y almacenadas mediante Argon2id.
-- JWT: claims propuestos `sub` (user UUID), `role`, `iss`, `aud`, `iat`, `exp`; validar firma, issuer, audience y expiración en cada servicio. Algoritmo/gestión de clave queda para decisión de implementación. Nunca escribir token en logs.
+- JWT HS256 con claims `sub`, `role`, `iss`, `aud`, `iat`, `exp`; validar firma, issuer, audience y expiración en cada servicio. El secreto viene de entorno/configuración segura. Nunca escribir token en logs.
 - Logout sin refresh ni lista de revocación: el cliente elimina el token; un token sustraído sigue válido hasta `exp`. Si se requiere revocación inmediata, necesita almacenamiento de denylist y decisión explícita.
 - IDs UUID; fechas RFC3339 UTC; respuestas JSON. Errores propuestos `{"error":{"code":"...","message":"...","request_id":"..."}}`; 401 sin credenciales válidas, 403 sin permiso, 404 no encontrado o ajeno, 409 conflicto, 422 validación.
 - Listas propuestas con `limit`/`offset` y orden estable; límites máximos por fijar al implementar.
@@ -20,6 +20,9 @@
 | `GET /api/auth/me` | Cualquier usuario autenticado | Identidad actual, nunca hash |
 | `GET /api/users` | Administrador | Lista paginada sin secretos; filtros opcionales de rol |
 | `POST /api/users` | Administrador | `{email,display_name,role,password,student_id? / teacher_id?}` → usuario; hash Argon2id; ID académico obligatorio para alumno/docente |
+| `GET /api/users/{id}` | Administrador | Usuario sin hash |
+| `PUT /api/users/{id}` | Administrador | Actualiza datos/perfil; no devuelve hash |
+| `PATCH /api/users/{id}/active` | Administrador | `{is_active:false}` desactiva; no elimina |
 
 Admin gestiona usuarios. Docente y estudiante no listan ni crean usuarios. No se incluye alta pública, cambio/recuperación de contraseña ni bloqueo administrativo si no está expresamente contemplado en aceptación.
 
@@ -29,19 +32,25 @@ Admin gestiona usuarios. Docente y estudiante no listan ni crean usuarios. No se
 |---|---|---|---|---|
 | `GET /api/students` | Todos | No permitido (scope MVP) | Solo su propio registro (o 404) | filtros y paginación; no aceptar identidad del alumno desde cliente para ampliar acceso |
 | `POST /api/students` | Sí | No | No | `{student_code,display_name,email?}` |
+| `PUT /api/students/{id}` | Sí | No | No | Actualiza datos sin borrar relaciones |
+| `PATCH /api/students/{id}/active` | Sí | No | No | Desactiva registro |
 | `GET /api/courses` | Todos | Solo asignados | No permitido en MVP | filtro `period_id?`; respuesta no incluye estudiantes de otros cursos |
 | `POST /api/courses` | Sí | No | No | `{code,name,period_id,teacher_id}` |
+| `PUT /api/courses/{id}` | Sí | No | No | Actualiza datos/asignación |
+| `PATCH /api/courses/{id}/active` | Sí | No | No | Desactiva curso |
 | `GET /api/courses/{course_id}/evaluations` | Todas | Si curso asignado | No permitido | devuelve evaluaciones existentes para registrar notas |
-| `POST /api/courses/{course_id}/evaluations` | Sí | No | No | `{code,name,weight?}`; requiere aprobación de que administrar evaluaciones está dentro del alcance |
+| `POST /api/courses/{course_id}/evaluations` | Sí | No | No | `{code,name,period_id,weight,is_mandatory?}` |
 | `GET /api/periods` | Todos | Periodos con cursos asignados | Periodos con historial propio | lista simple/paginada |
 | `POST /api/periods` | Sí | No | No | `{code,name,start_date,end_date}` |
+| `PUT /api/periods/{id}` | Sí | No | No | Actualiza periodo |
+| `PATCH /api/periods/{id}/active` | Sí | No | No | Desactiva periodo |
 | `GET /api/grades` | Todas | Solo cursos asignados | Solo propias | filtros `student_id?,course_id?,period_id?,evaluation_id?`; los filtros no sobreescriben scope del principal |
 | `POST /api/grades` | Sí* | Solo curso asignado y alumno matriculado | No | `{enrollment_id,evaluation_id,score}`; 0–20; unicidad matrícula+evaluación |
 | `PUT /api/grades/{id}` | Sí* | Solo si curso asignado | No | `{score}`; comprobar scope de curso en backend |
 | `GET /api/students/{id}/history` | Cualquier alumno | Solo alumnos matriculados en curso asignado* | Solo si `id` es propio | datos por curso/periodo/evaluación; ID ajeno devuelve 404 |
 | `POST /api/enrollments` | Sí | No | No | `{student_id,course_id}`; único par |
 
-`*` Confirmar si administradores pueden escribir notas y si docente puede ver historial individual (la regla permite analytics de cursos y notas de sus estudiantes, pero no fija endpoint de historial). Propuesta consistente: admin gestión completa; docente escribe y consulta alumnos de cursos asignados; admin puede corregir notas.
+`*` Admin registra/corrige todas las notas; docente registra/corrige solo estudiantes matriculados en cursos asignados. El docente consulta calificaciones e historial limitado a esos cursos.
 
 ## Analytics Service — permisos por endpoint
 
@@ -56,24 +65,27 @@ Estudiante ve su propio promedio e historial en Academic, no analítica agregada
 
 ## Validación de calificación y agregados
 
-- `score` decimal inclusivo de 0 a 20; escala decimal exacta por confirmar (propuesta `NUMERIC(4,2)`). Una evaluación identifica el componente de calificación. UNIQUE(`enrollment_id`,`evaluation_id`) impide duplicados; intentos distintos no existen salvo decisión explícita posterior.
-- Umbral configurable, default 11; aprobado si `score >= threshold`. Determinar rol/configuración y alcance global o periodo antes de publicar endpoint de configuración.
-- Tasas se calculan sobre notas registradas (no todas las matrículas): `graded_count` es denominador; 0 denominador retorna tasas `null`. Confirmar esta semántica/redondeo antes de freeze.
+- `score` NUMERIC entre 0 y 20 inclusive y se expresa con dos decimales.
+- Evaluación contiene curso, periodo, nombre y peso; UNIQUE(`course_id`,`period_id`,`code`) impide duplicados.
+- UNIQUE(`enrollment_id`,`evaluation_id`) impide una segunda nota para la misma matrícula/evaluación.
+- Pesos activos suman exactamente 100.00 % por curso y periodo; no existe promedio definitivo si no.
+- Umbral global configurable solo por administrador; valor inicial 11.00. Es aprobado si promedio final >= umbral.
+- Todos los promedios/notas usan redondeo half up a dos decimales.
+- Tasas usan calificaciones registradas como denominador; sin notas, retornan `null`.
 
 ## Criterios de aceptación por servicio
 
 **Identity:** login válido entrega JWT que vence a los 30 min; inválido devuelve 401 genérico; hash persistido es Argon2id; ningún endpoint expone hash; todas las rutas privadas rechazan token ausente, vencido o mal firmado; alumno/docente no pueden listar/crear usuarios; logout descarta token en cliente.
 
-**Academic:** admin puede crear/consultar los recursos enumerados y gestionar notas según alcance que se apruebe; no ampliar a editar/eliminar hasta resolver la diferencia de alcance. Filtros por identidad impiden leer información ajena; docente solo lista cursos asignados y crea/actualiza notas de matrículas de esos cursos; se rechazan cursos ajenos, alumno no matriculado y score fuera de rango; score 0 y 20 se aceptan; la unicidad impide segunda nota para misma matrícula/evaluación; estudiante solo obtiene sus notas e historial (ID ajeno retorna 404).
+**Academic:** admin crea, consulta, actualiza y desactiva recursos académicos y gestiona notas; desactivación conserva relaciones y borrado físico con relaciones devuelve 409. Filtros por identidad impiden lectura ajena; docente solo crea/actualiza notas y consulta matrículas de cursos asignados; se rechazan curso ajeno, alumno no matriculado y nota fuera de rango; 0 y 20 se aceptan; unicidad impide segunda nota; estudiante solo recibe datos propios.
 
 **Analytics:** respuestas se derivan de datos en PostgreSQL; admin ve agregados generales; docente solo sus cursos; estudiante no accede a endpoints de agregados; promedio/tasas concuerdan con dataset sintético conocido; threshold default 11 y boundary 11 aprobado/menor desaprobado; conjunto sin notas no divide por cero y devuelve tasas nulas.
 
-## Contradicciones y preguntas bloqueantes
+## Decisiones cerradas
 
-1. «Administrador: gestión completa» sugiere CRUD, pero SPEC-001 original solo enumera crear/consultar estudiantes, cursos y periodos, y el contrato inicial no incluye editar/eliminar usuarios, estudiantes, cursos o periodos. Confirmar si CRUD completo está autorizado o se conserva el listado MVP.
-2. La regla de unicidad exige evaluación como dimensión y el modelo propone `evaluations`; la lista API inicial no define cómo se crean ni consultan. Confirmar si el administrador gestiona evaluaciones (endpoints de arriba), si se crean solo mediante seed ficticio o si cada curso tendrá una evaluación fija.
-3. Confirmar si admin puede registrar/corregir notas y si docente accede al historial individual de estudiantes de cursos asignados. La propuesta concede ambas acciones al admin y lectura limitada al docente.
-4. JWT necesita algoritmo de firma y distribución/rotación de clave; logout client-side deja un token robado válido hasta expirar. Confirmar si basta con ese comportamiento.
-5. Precisar escala decimal, fórmula de promedio, pesos, denominador/redondeo de tasas, distribución y threshold global/por periodo/rol de configuración.
-
-Estas preguntas deben cerrarse antes de congelar OpenAPI o el esquema/migraciones. Las rutas de evaluations anteriores son una opción de diseño, no una implementación autorizada.
+1. Admin puede CRUD administrativo y desactivación de usuarios, estudiantes, cursos, periodos y evaluaciones.
+2. Borrado físico se rechaza si existen relaciones académicas/calificaciones.
+3. Evaluaciones se crean/actualizan/desactivan por admin y pertenecen a curso/periodo.
+4. Admin y docente autorizado pueden registrar/corregir notas; docente solo cursos asignados y matrículas.
+5. JWT es HS256, expira en 30 minutos y no tiene refresh/denylist.
+6. Escala, pesos, umbral y redondeo siguen esta especificación y el modelo de datos.
