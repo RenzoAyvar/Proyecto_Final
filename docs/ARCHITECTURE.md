@@ -33,7 +33,7 @@ EKS aloja Nginx, servicios, PostgreSQL y PVC; Docker images en ECR. Servicios in
 Identity emite JWT HS256 con expiración de 30 minutos y sin refresh tokens. El secreto se obtiene exclusivamente de variables de entorno o configuración segura. Argon2id protege contraseñas. Academic y Analytics validan firma y claims con el mismo secreto protegido. Autorización siempre en backend con relaciones vigentes de curso/matrícula; frontend solo refleja permisos. Logout elimina el token del cliente y no revoca JWT existentes antes de expirar.
 
 Nginx resuelve rutas hacia servicios internos. No reemplaza autorización ni validación JWT de cada endpoint.
-Como el rol viaja en JWT, cambios de rol o desactivación pueden tardar hasta 30 minutos en afectar tokens ya emitidos; no existe revocación inmediata en el alcance actual.
+Identity comprueba en PostgreSQL que la cuenta siga activa y que el rol del token coincida con el rol actual. La desactivación o un cambio de rol invalida inmediatamente el uso del token anterior; logout no lo revoca. Un token sustraído de una cuenta todavía activa sigue válido hasta expirar.
 
 ## PostgreSQL dentro de Kubernetes: limitaciones
 

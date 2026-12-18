@@ -15,16 +15,34 @@
 
 | Método y ruta | Acceso | Entrada y respuesta |
 |---|---|---|
-| `POST /api/auth/login` | Público; limitar intentos en aplicación/proxy | `{email,password}` → `{access_token,token_type:"Bearer",expires_in:1800,user:{id,email,display_name,role}}`; errores genéricos para credenciales incorrectas |
+| `POST /api/auth/login` | Público; límite de 5 intentos por minuto por IP en Nginx | `{email,password}` → `{access_token,token_type:"Bearer",expires_in:1800,user:{id,email,display_name,role}}`; errores genéricos para credenciales incorrectas |
 | `POST /api/auth/logout` | JWT válido | `204`; cliente descarta token. Sin revocación inmediata (explicado arriba) |
 | `GET /api/auth/me` | Cualquier usuario autenticado | Identidad actual, nunca hash |
 | `GET /api/users` | Administrador | Lista paginada sin secretos; filtros opcionales de rol |
-| `POST /api/users` | Administrador | `{email,display_name,role,password,student_id? / teacher_id?}` → usuario; hash Argon2id; ID académico obligatorio para alumno/docente |
+| `POST /api/users` | Administrador | `{email,display_name,role,password,student_id? / teacher_id? / student_code?}` → usuario; hash Argon2id. Para estudiante, `student_code` es obligatorio; Identity crea User y perfil académico en una transacción. |
 | `GET /api/users/{id}` | Administrador | Usuario sin hash |
 | `PUT /api/users/{id}` | Administrador | Actualiza datos/perfil; no devuelve hash |
 | `PATCH /api/users/{id}/active` | Administrador | `{is_active:false}` desactiva; no elimina |
 
 Admin gestiona usuarios. Docente y estudiante no listan ni crean usuarios. No se incluye alta pública, cambio/recuperación de contraseña ni bloqueo administrativo si no está expresamente contemplado en aceptación.
+
+El alta docente/estudiante crea el perfil académico mínimo junto con la cuenta para
+satisfacer la restricción transaccional de PostgreSQL que exige correspondencia
+entre `users.role` y el perfil. El administrador debe aprovisionar las cuentas
+con el comando interactivo `python -m app.bootstrap_admin` para el primer
+administrador y luego usar `POST /api/users`. El comando pide la contraseña sin
+eco, no define credenciales por defecto y no imprime la contraseña ni su hash.
+Los cambios de rol que exijan eliminar un perfil referenciado por matrículas o
+cursos se rechazan con `409`; la relación académica no se elimina en cascada.
+
+Todos los errores HTTP usan `{error:{code,message,request_id}}`; el request body
+y los detalles de validación no se devuelven. Las contraseñas solo se aceptan
+como `SecretStr`, nunca aparecen en respuestas y no se registran. Las respuestas
+de usuario usan una lista explícita de campos y omiten siempre `password_hash`.
+La autenticación consulta el estado y rol actuales de la cuenta en PostgreSQL:
+una cuenta desactivada o cuyo rol cambió deja de aceptar su token anterior.
+Logout devuelve `204` y no revoca el JWT; si la cuenta sigue activa, un token
+sustraído continúa siendo válido hasta su expiración de 30 minutos.
 
 ## Academic Service — permisos por endpoint
 

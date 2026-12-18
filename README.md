@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Entorno local de fundación para EduTrack. Esta fase prepara contenedores y salud básica; no implementa autenticación, reglas académicas ni infraestructura AWS.
+Entorno local del MVP de EduTrack. Identity implementa autenticación y administración de cuentas; no se inicia aquí el trabajo de CRUD académico, Analytics ni infraestructura AWS.
 
 ## Requisitos locales
 
@@ -15,11 +15,22 @@ Entorno local de fundación para EduTrack. Esta fase prepara contenedores y salu
 
 ```powershell
 Copy-Item .env.example .env
+$secretBytes = New-Object byte[] 48
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($secretBytes) } finally { $rng.Dispose() }
+$env:JWT_SECRET = [Convert]::ToBase64String($secretBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 docker compose up --build -d
 docker compose ps
 ```
 
-El `.env` de ejemplo contiene valores locales no secretos. Cambiar las variables solo afecta PostgreSQL y el secreto local de desarrollo.
+El secreto JWT se genera en memoria para esta sesión y no se almacena en Git ni
+en `.env`. Identity no inicia sin `JWT_SECRET` externo de al menos 32 bytes.
+Para crear el primer administrador de forma interactiva (la contraseña no se
+muestra ni se guarda en un archivo):
+
+```powershell
+docker compose exec identity python -m app.bootstrap_admin
+```
 
 Acceso:
 
@@ -51,7 +62,10 @@ python -m pip install -r tests/requirements.txt
 python -m pytest tests -v
 ```
 
-Las pruebas requieren que el gateway esté disponible en `http://localhost:8080`.
+Las pruebas PostgreSQL de Identity y Fase 2 requieren `TEST_DATABASE_ADMIN_URL`
+dirigida a una instancia aislada; consulta
+[pruebas PostgreSQL aisladas](./docs/POSTGRES-TESTING.md). Las pruebas
+`test_local_health.py` requieren el gateway en `http://localhost:8080`.
 
 ## Migraciones y datos de demostración
 
@@ -66,15 +80,10 @@ alembic -c database/alembic.ini upgrade head
 python -m database.seed
 ```
 
-Para ejecutar las pruebas de migración e integridad PostgreSQL, configura
-`TEST_DATABASE_ADMIN_URL` con una URL de un rol local que pueda crear y eliminar bases de
-datos. Las pruebas crean y eliminan únicamente una base temporal con nombre aleatorio:
-
-```powershell
-$env:TEST_DATABASE_ADMIN_URL = "postgresql+psycopg://<usuario>:<password>@localhost:5432/postgres"
-python -m pip install -r tests/requirements.txt
-python -m pytest tests/test_database.py -v
-```
+Para las pruebas de migración e integridad PostgreSQL, sigue el procedimiento de
+[pruebas PostgreSQL aisladas](./docs/POSTGRES-TESTING.md). No apuntes
+`TEST_DATABASE_ADMIN_URL` al PostgreSQL de desarrollo: las pruebas crean y eliminan
+bases temporales y deben ejecutarse contra una instancia aislada.
 
 ## Frontend local sin Docker
 

@@ -1,4 +1,6 @@
 pytest==8.3.4
 requests==2.32.3
 -r ../database/requirements.txt
+-r ../services/identity/requirements.txt
+httpx==0.28.1
 

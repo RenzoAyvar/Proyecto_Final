@@ -20,8 +20,8 @@ services:
       context: .
       dockerfile: services/identity/Dockerfile
     environment:
-      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment or .env file}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
     depends_on:
       postgres:
         condition: service_healthy
@@ -38,7 +38,7 @@ services:
       context: .
       dockerfile: services/academic/Dockerfile
     environment:
-      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment or .env file}
       DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
     depends_on:
       postgres:
@@ -55,7 +55,7 @@ services:
     build:
       context: ./services/analytics
     environment:
-      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment or .env file}
       DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
     depends_on:
       postgres:
