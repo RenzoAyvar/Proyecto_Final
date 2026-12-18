@@ -53,6 +53,29 @@ python -m pytest tests -v
 
 Las pruebas requieren que el gateway esté disponible en `http://localhost:8080`.
 
+## Migraciones y datos de demostración
+
+Al ejecutar `docker compose up --build`, el servicio de una sola ejecución `db-migrate`
+aplica las migraciones Alembic y carga datos ficticios idempotentes antes de iniciar
+Identity y Academic. También se puede ejecutar manualmente desde la raíz:
+
+```powershell
+python -m pip install -r database/requirements.txt
+$env:DATABASE_URL = "postgresql+psycopg://<usuario>:<password>@localhost:5432/<base>"
+alembic -c database/alembic.ini upgrade head
+python -m database.seed
+```
+
+Para ejecutar las pruebas de migración e integridad PostgreSQL, configura
+`TEST_DATABASE_ADMIN_URL` con una URL de un rol local que pueda crear y eliminar bases de
+datos. Las pruebas crean y eliminan únicamente una base temporal con nombre aleatorio:
+
+```powershell
+$env:TEST_DATABASE_ADMIN_URL = "postgresql+psycopg://<usuario>:<password>@localhost:5432/postgres"
+python -m pip install -r tests/requirements.txt
+python -m pytest tests/test_database.py -v
+```
+
 ## Frontend local sin Docker
 
 ```powershell

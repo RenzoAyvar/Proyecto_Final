@@ -7,7 +7,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-for-local-only}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     healthcheck:
@@ -18,13 +17,16 @@ services:
 
   identity:
     build:
-      context: ./services/identity
+      context: .
+      dockerfile: services/identity/Dockerfile
     environment:
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
       DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
     depends_on:
       postgres:
         condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
       interval: 5s
@@ -33,13 +35,16 @@ services:
 
   academic:
     build:
-      context: ./services/academic
+      context: .
+      dockerfile: services/academic/Dockerfile
     environment:
       JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-local-development-secret}
       DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
     depends_on:
       postgres:
         condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
       interval: 5s
@@ -60,6 +65,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  db-migrate:
+    build:
+      context: ./database
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-edutrack}:${POSTGRES_PASSWORD:-change-me-for-local-only}@postgres:5432/${POSTGRES_DB:-edutrack}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   gateway:
     build:
