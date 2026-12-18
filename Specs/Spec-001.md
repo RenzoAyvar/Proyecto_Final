@@ -1,6 +1,6 @@
 # SPEC-001 — MVP funcional de EduTrack
 
-**Estado:** Cerrado para planificación PR1
+**Estado:** Planificación aprobada para preparar PR1; sistema no implementado
 **Depende de:** SPEC-000
 
 ## 1. Objetivo

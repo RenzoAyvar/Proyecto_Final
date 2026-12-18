@@ -1,6 +1,6 @@
 # SPEC-000 — Fundación y arquitectura de EduTrack
 
-**Estado:** Propuesto, transcrito y ampliado para planificación  
+**Estado:** Planificación aprobada para preparar PR1; sistema no implementado
 **Versión fuente:** 1.0 (`Specs/Spec-000.md`)  
 **Fecha de revisión:** 2026-12-17
 

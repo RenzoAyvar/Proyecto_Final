@@ -1,6 +1,6 @@
 # Contratos API iniciales
 
-**Estado:** Propuesta consolidada tras decisiones de arquitectura; requiere revisión antes de congelar OpenAPI. JSON/HTTPS cuando se despliegue con TLS; prefijo `/api`. Nginx reverse proxy enruta a los tres servicios. No es Amazon API Gateway.
+**Estado:** Contratos aprobados para preparar PR1. Planificados, no implementados. JSON/HTTPS cuando se despliegue con TLS; prefijo `/api`. Nginx reverse proxy enruta a los tres servicios. No es Amazon API Gateway.
 
 ## Convenciones y seguridad
 
@@ -9,7 +9,7 @@
 - Logout sin refresh ni lista de revocación: el cliente elimina el token; un token sustraído sigue válido hasta `exp`. Si se requiere revocación inmediata, necesita almacenamiento de denylist y decisión explícita.
 - IDs UUID; fechas RFC3339 UTC; respuestas JSON. Errores propuestos `{"error":{"code":"...","message":"...","request_id":"..."}}`; 401 sin credenciales válidas, 403 sin permiso, 404 no encontrado o ajeno, 409 conflicto, 422 validación.
 - Listas propuestas con `limit`/`offset` y orden estable; límites máximos por fijar al implementar.
-- Nginx enruta `/api/auth/*`, `/api/users*` a Identity; `/api/students*`, `/api/courses*`, `/api/periods*`, `/api/grades*` a Academic; `/api/analytics/*` a Analytics. En EKS los Services son internos; acceso inicial con `kubectl port-forward` al Nginx. No crear LB.
+- Nginx enruta `/api/auth/*`, `/api/users*` a Identity; `/api/students*`, `/api/courses*`, `/api/periods*`, `/api/grades*`, `/api/settings*` a Academic; `/api/analytics/*` a Analytics. En EKS los Services son internos; acceso inicial con `kubectl port-forward` al Nginx. No crear LB.
 
 ## Identity Service — permisos por endpoint
 
@@ -40,6 +40,10 @@ Admin gestiona usuarios. Docente y estudiante no listan ni crean usuarios. No se
 | `PATCH /api/courses/{id}/active` | Sí | No | No | Desactiva curso |
 | `GET /api/courses/{course_id}/evaluations` | Todas | Si curso asignado | No permitido | devuelve evaluaciones existentes para registrar notas |
 | `POST /api/courses/{course_id}/evaluations` | Sí | No | No | `{code,name,period_id,weight,is_mandatory?}` |
+| `PUT /api/courses/{course_id}/evaluations/{evaluation_id}` | Sí | No | No | `{name,weight,is_mandatory?}`; no cambia curso ni periodo |
+| `PATCH /api/courses/{course_id}/evaluations/{evaluation_id}/active` | Sí | No | No | `{is_active:boolean}`; desactivar conserva el registro |
+| `GET /api/settings/passing-threshold` | Sí | No | No | Retorna `{value:"11.00",updated_by,updated_at}` |
+| `PUT /api/settings/passing-threshold` | Sí | No | No | `{value:"11.00"}`; umbral global; solo administrador |
 | `GET /api/periods` | Todos | Periodos con cursos asignados | Periodos con historial propio | lista simple/paginada |
 | `POST /api/periods` | Sí | No | No | `{code,name,start_date,end_date}` |
 | `PUT /api/periods/{id}` | Sí | No | No | Actualiza periodo |
@@ -72,6 +76,22 @@ Estudiante ve su propio promedio e historial en Academic, no analítica agregada
 - Umbral global configurable solo por administrador; valor inicial 11.00. Es aprobado si promedio final >= umbral.
 - Todos los promedios/notas usan redondeo half up a dos decimales.
 - Tasas usan calificaciones registradas como denominador; sin notas, retornan `null`.
+
+## Integridad académica y errores
+
+- Crear evaluación: `period_id` debe coincidir exactamente con `courses.period_id`. Si no coincide, responder `422 Unprocessable Entity`.
+- Actualizar evaluación: no admite cambiar `course_id` ni `period_id`; solo nombre, peso y obligatoriedad. Cambiar curso/periodo requiere crear una evaluación nueva y desactivar la anterior.
+- Desactivar evaluación: responde `204` si se desactiva sin romper relaciones; si la desactivación deja pesos activos distintos de 100.00, puede responder `409` o ejecutar la operación dentro de una transacción que rechace el resultado.
+- Actualizar pesos: aceptar cambios parciales solamente si el conjunto final transaccional de pesos activos sigue sumando 100.00. Preferir una operación por evaluación que valide el conjunto completo; ante inconsistencia final responder `422` y no confirmar cambios.
+- Pesos fuera de `0.00–100.00`, suma distinta de `100.00` o evaluación obligatoria sin calificación bloquean el promedio definitivo.
+- Matrícula y evaluación deben tener el mismo `course_id`; si no, crear/calificar responde `422`.
+- Una calificación repetida para `(enrollment_id,evaluation_id)` responde `409`.
+- Umbral fuera de `0.00–20.00` o con formato decimal inválido responde `422`.
+- Umbral de usuario no administrador responde `403`; umbral inexistente responde `404`.
+
+### PostgreSQL y servicio
+
+PostgreSQL implementa FK, UNIQUE, CHECK y claves compuestas para coherencia declarativa. El servicio implementa la suma exacta de pesos por curso/periodo, el bloqueo transaccional, la corrección parcial, la obligatoriedad y la autorización por asignación/matrícula. PostgreSQL puede reforzar pesos mediante trigger deferrable; no sustituye el bloqueo/validación del servicio.
 
 ## Criterios de aceptación por servicio
 

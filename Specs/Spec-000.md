@@ -1,6 +1,6 @@
 # SPEC-000 — Fundación y arquitectura de EduTrack
 
-**Estado:** Cerrado para planificación PR1
+**Estado:** Planificación aprobada para preparar PR1; sistema no implementado
 **Proyecto:** EduTrack  
 **Versión:** 2.0
 **Fecha de revisión:** 2026-12-17

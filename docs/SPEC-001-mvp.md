@@ -1,6 +1,6 @@
 # SPEC-001 — MVP funcional de EduTrack
 
-**Estado:** Propuesto  
+**Estado:** Planificación aprobada para preparar PR1; sistema no implementado
 **Depende de:** SPEC-000  
 **Fuente:** `Specs/Spec-001.md`  
 **Fecha de revisión:** 2026-12-17

@@ -1,10 +1,14 @@
 # Plan de implementación y validación
 
-**Estado:** Aprobado para preparación de PR1. Límite de dos PR según SPEC-000.
+**Estado:** Planificación aprobada para preparar PR1; sistema no implementado. Límite de dos PR según SPEC-000.
 
 ## Preparación del repositorio independiente (solo procedimiento)
 
-La carpeta actual no contiene `.git`; no se confirmó una rama ni se inicializó Git. A solicitud del usuario no se ejecuta Git init ni se modifica otro repositorio. Antes de PR1, preparar un directorio independiente `EduTrack/`, colocar allí solo el alcance aprobado (incluyendo SPECs y documentos), revisar que no se copien credenciales, temporales ni `.git` de otro proyecto, y validar el inventario. Procedimiento futuro, desde el nuevo directorio y con autorización expresa: `git init` → configurar rama e identidad → agregar `.gitignore` → revisar `git status` → crear commit inicial de documentación → configurar remote independiente → verificar URL/rama con `git remote -v` y `git status`. No apuntar remote al repositorio padre ni usar `git add` desde la carpeta actual. Proveedor, URL, rama por defecto y titularidad requieren definición manual.
+El repositorio remoto independiente ya existe en `https://github.com/RenzoAyvar/Proyecto_Final`. La existencia remota no implica que el entorno local actual esté preparado ni que Git haya sido inicializado en esta carpeta.
+
+No ejecutar Git init, crear ramas, crear commits ni modificar el remoto durante la planificación. Cuando se autorice PR1, preparar o seleccionar una copia de trabajo independiente basada en ese remoto, sin mezclar archivos o historiales de otros proyectos. Mantener el `.gitignore` de EduTrack, revisar credenciales/temporales y verificar `git status` antes de cualquier modificación.
+
+La rama por defecto, el flujo de PR y la identidad Git deben verificarse desde el repositorio autorizado después de recibir la autorización. No apuntar el remoto al repositorio padre ni copiar un `.git` ajeno. Las operaciones que cambien Git quedan fuera de esta corrección documental.
 
 ## Repositorio propuesto
 
